@@ -290,8 +290,8 @@ public sealed partial class SyncedLyricsView : Grid
 
     /// <summary>
     /// Затухание у краёв области: прозрачность строки — по её положению (<see cref="LyricsEdgeFade.Opacity"/>), как маска
-    /// у Linux (24 px сверху, 72 снизу), только на строку целиком. Положения строк в тексте считаются, когда раскладка
-    /// сменилась; при каждом кадре и прокрутке — только вычитание смещения.
+    /// у Linux (24 px сверху, 72 снизу), только на строку целиком. Кэшируем координаты внутри панели строк.
+    /// При выравнивании по обложке панель может сдвинуться без SizeChanged, поэтому её смещение берём каждый кадр.
     /// </summary>
     private void UpdateEdges()
     {
@@ -304,12 +304,12 @@ public sealed partial class SyncedLyricsView : Grid
             for (var i = 0; i < _rowViews.Count; i++)
             {
                 var element = _rowViews[i].Element;
-                _rowTops[i] = element.TransformToVisual(_content).TransformPoint(default).Y;
+                _rowTops[i] = element.ActualOffset.Y;
                 _rowBottoms[i] = _rowTops[i] + element.ActualHeight;
             }
             _edgeDirty = false;
         }
-        var offset = _scroller.VerticalOffset;
+        var offset = _scroller.VerticalOffset - _lines.ActualOffset.Y;
         for (var i = 0; i < _rowViews.Count; i++)
             _rowViews[i].ApplyEdge(LyricsEdgeFade.Opacity(_rowTops[i] - offset, _rowBottoms[i] - offset, height));
         // Подложка активной строки гаснет вместе с ней
